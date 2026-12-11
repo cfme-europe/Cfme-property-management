@@ -259,10 +259,6 @@ export default async function WoningDossierPage({
 
         <ControlebriefingOverzicht
           gegevens={controlebriefing}
-          werklijstBronnen={opvolgitems.map((item) => ({
-            bron_type: item.bron_type,
-            bron_id: item.bron_id,
-          }))}
         />
 
         <section className="mb-8 rounded-2xl bg-white p-6 shadow">

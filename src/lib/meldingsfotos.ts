@@ -9,7 +9,6 @@ export type MeldingFotoKoppeling = {
 export function selecteerMeldingFotos(
   koppelingen: MeldingFotoKoppeling[],
   fotos: InspectieFoto[],
-  meldingId?: number,
 ): InspectieFoto[] {
   const koppelingenOpAfwijking = new Map(
     koppelingen.map((koppeling) => [
@@ -25,13 +24,6 @@ export function selecteerMeldingFotos(
   );
 
   return fotos.filter((foto) => {
-    if (
-      meldingId !== undefined &&
-      foto.melding_id === meldingId
-    ) {
-      return true;
-    }
-
     const viaAfwijking =
       foto.controle_afwijking_id === null ||
       foto.controle_afwijking_id === undefined

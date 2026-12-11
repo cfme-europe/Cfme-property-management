@@ -8,14 +8,10 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { uploadInspectieFoto } from "@/services/inspectiefotos";
-import type { InspectieFotoType } from "@/types/inspectiefoto";
 
 type Props = {
   inspectieId: number;
   controleAfwijkingId?: number | null;
-  meldingId?: number | null;
-  taakId?: number | null;
-  fotoType?: InspectieFotoType;
 };
 
 type UploadResultaat = {
@@ -29,9 +25,6 @@ const MAXIMAAL_AANTAL = 10;
 export default function InspectieFotoUpload({
   inspectieId,
   controleAfwijkingId = null,
-  meldingId = null,
-  taakId = null,
-  fotoType = "situatie",
 }: Props) {
   const router = useRouter();
   const bestandInput = useRef<HTMLInputElement>(null);
@@ -105,9 +98,6 @@ export default function InspectieFotoUpload({
           inspectie_id: inspectieId,
           controle_afwijking_id:
             controleAfwijkingId,
-          melding_id: meldingId,
-          taak_id: taakId,
-          foto_type: fotoType,
           bestand,
           omschrijving,
         });
@@ -182,9 +172,7 @@ export default function InspectieFotoUpload({
       className="rounded-xl border border-slate-200 p-5"
     >
       <h3 className="font-semibold">
-        {fotoType === "situatie"
-          ? "Foto's toevoegen"
-          : "Herstelbewijs toevoegen"}
+        Foto&apos;s toevoegen
       </h3>
 
       <p className="mt-1 text-sm text-slate-600">
@@ -228,11 +216,7 @@ export default function InspectieFotoUpload({
               setOmschrijving(event.target.value)
             }
             className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-emerald-600 disabled:bg-slate-100"
-            placeholder={
-              fotoType === "situatie"
-                ? "Bijvoorbeeld schade keuken"
-                : "Bijvoorbeeld keuken na herstel"
-            }
+            placeholder="Bijvoorbeeld schade keuken"
           />
         </label>
       </div>

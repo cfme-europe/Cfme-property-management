@@ -30,9 +30,6 @@ function datum(waarde: string | null): string {
 }
 
 function bronLink(item: OpvolgItem): string | null {
-  if (item.bewijs_soort === "compliance") {
-    return `/woningen/${item.woning_id}/compliance`;
-  }
   if (item.melding_id) return `/woningen/${item.woning_id}/meldingen/${item.melding_id}`;
   if (item.taak_ids[0]) return `/woningen/${item.woning_id}/taken/${item.taak_ids[0]}/bewerken`;
   if (item.afwijking_id) return `/woningen/${item.woning_id}/afwijkingen`;
@@ -73,17 +70,6 @@ export default function OpvolgingOverzicht({ woningId, items, alleenLezen = fals
     setBezig(true);
     setFout("");
     try {
-      if (
-        status === "afgehandeld" &&
-        bewerken.bewijs_vereist &&
-        bewerken.bewijs_soort === "herstel" &&
-        bewerken.bewijs_aantal === 0
-      ) {
-        throw new Error(
-          "Voeg eerst passend na-herstel- of herstelbewijs toe aan dit dossier.",
-        );
-      }
-
       await updateOpvolgitem(bewerken.bron_type, bewerken.bron_id, woningId, {
         status, verantwoordelijke, deadline: deadline || null, oplossing,
       });
@@ -148,20 +134,7 @@ export default function OpvolgingOverzicht({ woningId, items, alleenLezen = fals
                   <div><dt className="text-slate-500">Bewijs</dt><dd className="font-medium">{item.bewijs_aantal} bestand(en)</dd></div>
                 </dl>
 
-                {item.oplossing && (
-                  <p className={`mt-4 rounded-xl p-3 text-sm ${
-                    item.status === "niet_relevant"
-                      ? "bg-slate-100 text-slate-900"
-                      : "bg-emerald-50 text-emerald-950"
-                  }`}>
-                    <strong>
-                      {item.status === "niet_relevant"
-                        ? "Verklaring niet relevant:"
-                        : "Afhandelverklaring:"}
-                    </strong>{" "}
-                    {item.oplossing}
-                  </p>
-                )}
+                {item.oplossing && <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-950"><strong>Afhandeling:</strong> {item.oplossing}</p>}
                 {link && <Link href={link} className="mt-4 inline-block font-medium text-emerald-700 hover:underline">Volledig dossier bekijken →</Link>}
               </article>
             );
@@ -181,58 +154,7 @@ export default function OpvolgingOverzicht({ woningId, items, alleenLezen = fals
               <label className="block font-medium">Status<select value={status} onChange={(event) => setStatus(event.target.value as OpvolgStatus)} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3"><option value="open">Open</option><option value="in_behandeling">In behandeling</option><option value="afgehandeld">Afgehandeld</option><option value="niet_relevant">Niet relevant</option></select></label>
               <label className="block font-medium">Verantwoordelijke<input value={verantwoordelijke} onChange={(event) => setVerantwoordelijke(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3" placeholder="Naam of organisatie" /></label>
               <label className="block font-medium">Deadline<input type="date" value={deadline} onChange={(event) => setDeadline(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3" /></label>
-              {bewerken.bewijs_vereist && (
-                <div className={`rounded-xl p-4 text-sm ${
-                  bewerken.bewijs_soort === "herstel" &&
-                  bewerken.bewijs_aantal === 0
-                    ? "bg-amber-50 text-amber-950"
-                    : "bg-blue-50 text-blue-950"
-                }`}>
-                  <p className="font-semibold">
-                    {bewerken.bewijs_soort === "compliance"
-                      ? "Geldige compliance-registratie vereist"
-                      : "Passend herstelbewijs vereist"}
-                  </p>
-                  <p className="mt-1">
-                    {bewerken.bewijs_soort === "compliance"
-                      ? "De juiste geldige registratie voor het object en de verplichting wordt bij opslaan gecontroleerd."
-                      : `${bewerken.bewijs_aantal} passende na-herstel- of herstelbewijsfoto’s gevonden. Een oorspronkelijke situatiefoto telt niet mee.`}
-                  </p>
-                  <Link
-                    href={bronLink(bewerken) ?? `/woningen/${woningId}`}
-                    className="mt-2 inline-block font-semibold underline"
-                  >
-                    Bestaand dossier en bewijs beheren →
-                  </Link>
-                </div>
-              )}
-              <label className="block font-medium">
-                {status === "niet_relevant"
-                  ? "Eigen verklaring waarom niet uitgevoerd *"
-                  : status === "afgehandeld"
-                    ? "Uitgevoerde oplossing en resultaat *"
-                    : "Afhandeling / toelichting"}
-                <textarea
-                  required={
-                    status === "afgehandeld" ||
-                    status === "niet_relevant"
-                  }
-                  minLength={
-                    status === "afgehandeld" ||
-                    status === "niet_relevant"
-                      ? 10
-                      : undefined
-                  }
-                  value={oplossing}
-                  onChange={(event) => setOplossing(event.target.value)}
-                  className="mt-2 min-h-28 w-full rounded-xl border border-slate-300 px-4 py-3"
-                  placeholder={
-                    status === "niet_relevant"
-                      ? "Leg uit waarom dit niet relevant is en wat de beslissing onderbouwt."
-                      : "Beschrijf concreet wat is gedaan en met welk resultaat."
-                  }
-                />
-              </label>
+              <label className="block font-medium">Afhandeling / toelichting<textarea value={oplossing} onChange={(event) => setOplossing(event.target.value)} className="mt-2 min-h-28 w-full rounded-xl border border-slate-300 px-4 py-3" placeholder="Wat is gedaan, of waarom is dit niet relevant?" /></label>
             </div>
             <div className="mt-6 flex justify-end gap-3"><button type="button" onClick={() => setBewerken(null)} className="rounded-xl border border-slate-300 px-4 py-3">Annuleren</button><button disabled={bezig} className="rounded-xl bg-emerald-700 px-5 py-3 font-medium text-white disabled:opacity-60">{bezig ? "Opslaan…" : "Opslaan"}</button></div>
           </form>

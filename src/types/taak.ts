@@ -38,17 +38,6 @@ export type Taak = {
   toegewezen_aan: string | null;
   externe_referentie: string | null;
   opmerkingen: string | null;
-  oplossing?: string | null;
-  object_id?: number | null;
-  compliance_werkpunt_id?: number | null;
-  afgehandeld_at?: string | null;
-  afgehandeld_door?: string | null;
-  afhandelwijze?: "handmatig" | "automatisch" | null;
-  afhandeling_type?: "uitgevoerd" | "niet_relevant" | null;
-  afhandelreden?: string | null;
-  afhandelbron_type?: string | null;
-  afhandelbron_verwijzing?: string | null;
-  herstelbewijs_aantal?: number;
 };
 
 export type TaakInvoer = {
@@ -66,5 +55,4 @@ export type TaakInvoer = {
   toegewezen_aan: string | null;
   externe_referentie: string | null;
   opmerkingen: string | null;
-  oplossing?: string | null;
 };

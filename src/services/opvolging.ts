@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
 import type { OpvolgBronType, OpvolgItemInvoer } from "@/types/opvolging";
-import { valideerAfhandeling } from "@/lib/afhandeling";
 
 export async function updateOpvolgitem(
   bronType: OpvolgBronType,
@@ -12,10 +11,10 @@ export async function updateOpvolgitem(
     throw new Error("Ongeldig opvolgitem.");
   }
 
-  const oplossing = valideerAfhandeling(
-    ["afgehandeld", "niet_relevant"].includes(invoer.status),
-    invoer.oplossing,
-  );
+  const oplossing = invoer.oplossing?.trim() || null;
+  if (["afgehandeld", "niet_relevant"].includes(invoer.status) && !oplossing) {
+    throw new Error("Vul in wat er met dit punt is gedaan.");
+  }
 
   const supabase = createClient();
   const { error } = await supabase.rpc("beheer_opvolgitem", {

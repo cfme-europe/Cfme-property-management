@@ -80,9 +80,6 @@ export default function TaakForm({
   const [opmerkingen, setOpmerkingen] = useState(
     taak?.opmerkingen ?? ""
   );
-  const [oplossing, setOplossing] = useState(
-    taak?.oplossing ?? ""
-  );
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState("");
 
@@ -122,7 +119,6 @@ export default function TaakForm({
       externe_referentie:
         leegNaarNull(externeReferentie),
       opmerkingen: leegNaarNull(opmerkingen),
-      oplossing: leegNaarNull(oplossing),
     };
 
     try {
@@ -316,32 +312,6 @@ export default function TaakForm({
           className={invoerClass}
         />
       </label>
-
-      {(status === "afgerond" ||
-        status === "geannuleerd") && (
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium">
-            {status === "afgerond"
-              ? "Uitgevoerde oplossing en resultaat *"
-              : "Eigen verklaring voor annulering *"}
-          </span>
-          <textarea
-            required
-            minLength={10}
-            rows={4}
-            value={oplossing}
-            onChange={(event) =>
-              setOplossing(event.target.value)
-            }
-            className={invoerClass}
-            placeholder={
-              status === "afgerond"
-                ? "Beschrijf concreet wat is uitgevoerd en met welk resultaat."
-                : "Leg uit waarom deze taak niet verder wordt uitgevoerd."
-            }
-          />
-        </label>
-      )}
 
       <div className="flex flex-wrap gap-3">
         <button

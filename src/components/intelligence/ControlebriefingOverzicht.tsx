@@ -9,10 +9,6 @@ import type {
 
 type Props = {
   gegevens: ControlebriefingMetWerkpunten | null;
-  werklijstBronnen?: Array<{
-    bron_type: string;
-    bron_id: number | null;
-  }>;
 };
 
 const risicoOpmaak: Record<
@@ -110,7 +106,6 @@ function bronLink(werkpunt: IntelligenceWerkpunt): string {
 
 export default function ControlebriefingOverzicht({
   gegevens,
-  werklijstBronnen = [],
 }: Props) {
   if (!gegevens) {
     return (
@@ -143,18 +138,6 @@ export default function ControlebriefingOverzicht({
     afgehandelde_werkpunten: afgehandeldeWerkpunten,
   } = gegevens;
   const risico = risicoOpmaak[briefing.risiconiveau];
-  const inWerklijst = (werkpunt: IntelligenceWerkpunt) =>
-    werklijstBronnen.some(
-      (bron) =>
-        (
-          bron.bron_type === werkpunt.bron_type ||
-          (
-            bron.bron_type === "afwijking" &&
-            werkpunt.bron_type === "controle_afwijking"
-          )
-        ) &&
-        bron.bron_id === werkpunt.bron_id,
-    );
 
   return (
     <section className="mb-8 rounded-2xl border border-violet-200 bg-white p-6 shadow">
@@ -296,23 +279,9 @@ export default function ControlebriefingOverzicht({
                     </div>
                   ))}
 
-                {inWerklijst(werkpunt) ? (
-                  <p className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950">
-                    Dit dossier wordt centraal afgehandeld in
-                    de werklijst. Bewijs en historie blijven
-                    hieronder beschikbaar.
-                    <Link
-                      href={`/woningen/${werkpunt.woning_id}#opvolging`}
-                      className="ml-2 font-semibold underline"
-                    >
-                      Naar werklijst
-                    </Link>
-                  </p>
-                ) : (
-                  <IntelligenceWerkpuntActies
-                    werkpuntId={werkpunt.id}
-                  />
-                )}
+                <IntelligenceWerkpuntActies
+                  werkpuntId={werkpunt.id}
+                />
               </article>
             ))}
           </div>
