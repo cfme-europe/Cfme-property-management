@@ -1,11 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import TaakForm from "@/components/taken/TaakForm";
-import InspectieFotoUpload from "@/components/inspecties/InspectieFotoUpload";
-import DossierBewijsKoppelen from "@/components/inspecties/DossierBewijsKoppelen";
 import { getTaakById } from "@/services/taken";
-import { getBeschikbaarHerstelbewijs } from "@/services/inspectiefotos-server";
-import type { DossierBewijsOptie } from "@/types/dossierbewijs";
 import { getWoningById } from "@/services/woningen-server";
 
 type Props = {
@@ -40,21 +36,6 @@ export default async function TaakBewerkenPage({
     notFound();
   }
 
-  let beschikbaarHerstelbewijs: DossierBewijsOptie[] = [];
-  if (taak.inspectie_id) {
-    try {
-      beschikbaarHerstelbewijs =
-        await getBeschikbaarHerstelbewijs(
-          taak.inspectie_id,
-        );
-    } catch (fout) {
-      console.error(
-        `Bestaand herstelbewijs voor taak ${taak.id} laden mislukt.`,
-        fout,
-      );
-    }
-  }
-
   return (
     <main className="min-h-screen bg-slate-100 px-4 py-6 text-slate-950 sm:px-6 md:px-8 md:py-10">
       <div className="mx-auto max-w-4xl">
@@ -82,33 +63,6 @@ export default async function TaakBewerkenPage({
           <div className="mt-8">
             <TaakForm woningId={woning.id} taak={taak} />
           </div>
-
-          {taak.categorie === "schade" && (
-            <div className="mt-6 border-t border-slate-200 pt-6">
-              {taak.inspectie_id ? (
-                <div className="space-y-4">
-                  <DossierBewijsKoppelen
-                    inspectieId={taak.inspectie_id}
-                    opties={beschikbaarHerstelbewijs}
-                    doel={{
-                      melding_id: null,
-                      taak_id: taak.id,
-                    }}
-                  />
-                  <InspectieFotoUpload
-                    inspectieId={taak.inspectie_id}
-                    taakId={taak.id}
-                    fotoType="herstelbewijs"
-                  />
-                </div>
-              ) : (
-                <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
-                  Koppel deze schadetaak eerst aan de juiste
-                  inspectie voordat herstelbewijs wordt toegevoegd.
-                </p>
-              )}
-            </div>
-          )}
         </section>
       </div>
     </main>

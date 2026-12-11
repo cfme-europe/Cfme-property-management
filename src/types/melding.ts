@@ -41,14 +41,6 @@ export type Melding = {
   factuur_naar: FactuurOntvanger | null;
   extern_referentienummer: string | null;
   opmerkingen: string | null;
-  afgehandeld_at?: string | null;
-  afgehandeld_door?: string | null;
-  afhandelwijze?: "handmatig" | "automatisch" | null;
-  afhandeling_type?: "uitgevoerd" | "niet_relevant" | null;
-  afhandelreden?: string | null;
-  afhandelbron_type?: string | null;
-  afhandelbron_verwijzing?: string | null;
-  herstelbewijs_aantal?: number;
 };
 
 export type MeldingInvoer = {

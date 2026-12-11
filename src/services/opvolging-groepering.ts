@@ -15,8 +15,7 @@ function afwijkingTitel(afwijking: ControleAfwijkingBeheer): string {
 }
 
 function afwijkingStatus(status: ControleAfwijkingBeheer["status"]): OpvolgStatus {
-  if (status === "opgelost") return "afgehandeld";
-  if (status === "geaccepteerd") return "niet_relevant";
+  if (status === "opgelost" || status === "geaccepteerd") return "afgehandeld";
   if (status === "niet_relevant") return "niet_relevant";
   if (status === "in_opvolging") return "in_behandeling";
   return "open";
@@ -65,14 +64,6 @@ export function groepeerOpvolging(
       melding_id: afwijking.melding_id,
       taak_ids: gekoppeldeTaken.map((taak) => taak.id),
       bewijs_aantal: afwijking.herstelbewijs_aantal,
-      bewijs_vereist:
-        afwijking.gebrek_type === "beschadiging" ||
-        afwijking.herstelbewijs_verplicht,
-      bewijs_soort:
-        afwijking.gebrek_type === "beschadiging" ||
-        afwijking.herstelbewijs_verplicht
-          ? "herstel"
-          : null,
     });
   }
 
@@ -86,12 +77,7 @@ export function groepeerOpvolging(
     ) ?? gekoppeldeTaken[0];
 
     const status: OpvolgStatus = melding.status === "opgelost"
-      ? (
-          melding.afhandeling_type === "niet_relevant" ||
-          actieveTaak?.status === "geannuleerd"
-            ? "niet_relevant"
-            : "afgehandeld"
-        )
+      ? (actieveTaak?.status === "geannuleerd" ? "niet_relevant" : "afgehandeld")
       : melding.status === "in_behandeling" || actieveTaak?.status === "in_behandeling"
         ? "in_behandeling"
         : "open";
@@ -114,12 +100,7 @@ export function groepeerOpvolging(
       afwijking_id: null,
       melding_id: melding.id,
       taak_ids: gekoppeldeTaken.map((taak) => taak.id),
-      bewijs_aantal: melding.herstelbewijs_aantal ?? 0,
-      bewijs_vereist: melding.categorie === "schade",
-      bewijs_soort:
-        melding.categorie === "schade"
-          ? "herstel"
-          : null,
+      bewijs_aantal: 0,
     });
   }
 
@@ -139,24 +120,12 @@ export function groepeerOpvolging(
       aangemaakt_op: taak.created_at,
       verantwoordelijke: taak.toegewezen_aan,
       deadline: taak.deadline,
-      oplossing:
-        taak.status === "afgerond" ||
-        taak.status === "geannuleerd"
-          ? taak.oplossing ?? null
-          : null,
+      oplossing: taak.status === "afgerond" ? taak.opmerkingen : null,
       inspectie_id: taak.inspectie_id,
       afwijking_id: null,
       melding_id: taak.melding_id,
       taak_ids: [taak.id],
-      bewijs_aantal: taak.herstelbewijs_aantal ?? 0,
-      bewijs_vereist:
-        taak.categorie === "schade" ||
-        Boolean(taak.compliance_werkpunt_id),
-      bewijs_soort: taak.compliance_werkpunt_id
-        ? "compliance"
-        : taak.categorie === "schade"
-          ? "herstel"
-          : null,
+      bewijs_aantal: 0,
     });
   }
 

@@ -6,7 +6,6 @@ import type {
   TaakInvoer,
   TaakStatus,
 } from "@/types/taak";
-import { valideerAfhandeling } from "@/lib/afhandeling";
 
 function schoon(
   waarde: string | null | undefined
@@ -64,12 +63,6 @@ function valideer(invoer: TaakInvoer): TaakInvoer {
       ? invoer.afgerond_op ??
         new Date().toISOString().slice(0, 10)
       : null;
-  const oplossing = valideerAfhandeling(
-    invoer.status === "afgerond" ||
-      invoer.status === "geannuleerd",
-    invoer.oplossing,
-    invoer.omschrijving,
-  );
 
   return {
     woning_id: invoer.woning_id,
@@ -88,7 +81,6 @@ function valideer(invoer: TaakInvoer): TaakInvoer {
       invoer.externe_referentie
     ),
     opmerkingen: schoon(invoer.opmerkingen),
-    oplossing,
   };
 }
 
@@ -97,13 +89,7 @@ export async function getTaken(): Promise<Taak[]> {
 
   const { data, error } = await supabase
     .from("taken")
-    .select(`
-      *,
-      herstelbewijs:inspectie_fotos!inspectie_fotos_taak_id_fkey(
-        id,
-        foto_type
-      )
-    `)
+    .select("*")
     .order("status", { ascending: true })
     .order("deadline", {
       ascending: true,
@@ -117,15 +103,7 @@ export async function getTaken(): Promise<Taak[]> {
     );
   }
 
-  return (data ?? []).map((taak) => ({
-    ...taak,
-    herstelbewijs_aantal:
-      (taak.herstelbewijs ?? []).filter(
-        (foto: { foto_type: string }) =>
-          foto.foto_type === "na_herstel" ||
-          foto.foto_type === "herstelbewijs",
-      ).length,
-  })) as Taak[];
+  return (data ?? []) as Taak[];
 }
 
 export async function getTakenVoorWoning(
@@ -142,13 +120,7 @@ export async function getTakenVoorWoning(
 
   const { data, error } = await supabase
     .from("taken")
-    .select(`
-      *,
-      herstelbewijs:inspectie_fotos!inspectie_fotos_taak_id_fkey(
-        id,
-        foto_type
-      )
-    `)
+    .select("*")
     .eq("woning_id", woningId)
     .order("status", { ascending: true })
     .order("deadline", {
@@ -163,15 +135,7 @@ export async function getTakenVoorWoning(
     );
   }
 
-  return (data ?? []).map((taak) => ({
-    ...taak,
-    herstelbewijs_aantal:
-      (taak.herstelbewijs ?? []).filter(
-        (foto: { foto_type: string }) =>
-          foto.foto_type === "na_herstel" ||
-          foto.foto_type === "herstelbewijs",
-      ).length,
-  })) as Taak[];
+  return (data ?? []) as Taak[];
 }
 
 export async function getOpenTakenVoorWoning(
@@ -293,8 +257,7 @@ export async function updateTaak(
 
 export async function updateTaakStatus(
   taakId: number,
-  status: TaakStatus,
-  oplossing: string,
+  status: TaakStatus
 ): Promise<Taak> {
   if (
     !Number.isInteger(taakId) ||
@@ -303,13 +266,8 @@ export async function updateTaakStatus(
     throw new Error("Ongeldige taak.");
   }
 
-  const afhandeling = valideerAfhandeling(
-    status === "afgerond" || status === "geannuleerd",
-    oplossing,
-  );
   const wijzigingen = {
     status,
-    oplossing: afhandeling,
     afgerond_op:
       status === "afgerond"
         ? new Date().toISOString().slice(0, 10)
