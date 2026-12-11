@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import MeldingFotoGalerij from "@/components/meldingen/MeldingFotoGalerij";
 import { getMeldingById } from "@/services/meldingen-server";
+import { getMeldingsFotos } from "@/services/meldingsfotos-server";
 import { getWoningById } from "@/services/woningen-server";
 import type {
   FactuurOntvanger,
@@ -8,6 +10,7 @@ import type {
   MeldingPrioriteit,
   MeldingStatus,
 } from "@/types/melding";
+import type { InspectieFoto } from "@/types/inspectiefoto";
 
 export const dynamic = "force-dynamic";
 
@@ -113,6 +116,22 @@ export default async function MeldingDetailPage({
     melding.woning_id !== woningId
   ) {
     notFound();
+  }
+
+  let fotos: InspectieFoto[] = [];
+  let fotoLaadfout = false;
+
+  try {
+    fotos = await getMeldingsFotos(
+      melding.id,
+      woning.id,
+    );
+  } catch (fout) {
+    fotoLaadfout = true;
+    console.error(
+      `Foto's voor melding ${melding.id} laden mislukt.`,
+      fout,
+    );
   }
 
   return (
@@ -252,6 +271,11 @@ export default async function MeldingDetailPage({
               {melding.omschrijving}
             </p>
           </section>
+
+          <MeldingFotoGalerij
+            fotos={fotos}
+            laadfout={fotoLaadfout}
+          />
 
           <section className="mt-8">
             <h2 className="text-xl font-bold">
