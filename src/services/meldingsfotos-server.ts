@@ -46,10 +46,6 @@ export async function getMeldingsFotos(
     (afwijkingData ??
       []) as MeldingFotoKoppeling[];
 
-  if (koppelingen.length === 0) {
-    return [];
-  }
-
   const afwijkingIds = koppelingen.map(
     (koppeling) => koppeling.id,
   );
@@ -62,8 +58,13 @@ export async function getMeldingsFotos(
       .select("*")
       .or(
         [
-          `controle_afwijking_id.in.(${afwijkingIds.join(",")})`,
-          `controle_resultaat_id.in.(${resultaatIds.join(",")})`,
+          `melding_id.eq.${meldingId}`,
+          ...(afwijkingIds.length > 0
+            ? [
+                `controle_afwijking_id.in.(${afwijkingIds.join(",")})`,
+                `controle_resultaat_id.in.(${resultaatIds.join(",")})`,
+              ]
+            : []),
         ].join(","),
       )
       .order("created_at", { ascending: true })
@@ -78,6 +79,7 @@ export async function getMeldingsFotos(
   const fotos = selecteerMeldingFotos(
     koppelingen,
     (fotoData ?? []) as InspectieFoto[],
+    meldingId,
   );
 
   return Promise.all(

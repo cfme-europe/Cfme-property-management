@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import MeldingFotoGalerij from "@/components/meldingen/MeldingFotoGalerij";
+import InspectieFotoUpload from "@/components/inspecties/InspectieFotoUpload";
+import DossierBewijsKoppelen from "@/components/inspecties/DossierBewijsKoppelen";
 import { getMeldingById } from "@/services/meldingen-server";
 import { getMeldingsFotos } from "@/services/meldingsfotos-server";
 import { getWoningById } from "@/services/woningen-server";
@@ -11,6 +13,8 @@ import type {
   MeldingStatus,
 } from "@/types/melding";
 import type { InspectieFoto } from "@/types/inspectiefoto";
+import { getBeschikbaarHerstelbewijs } from "@/services/inspectiefotos-server";
+import type { DossierBewijsOptie } from "@/types/dossierbewijs";
 
 export const dynamic = "force-dynamic";
 
@@ -120,6 +124,7 @@ export default async function MeldingDetailPage({
 
   let fotos: InspectieFoto[] = [];
   let fotoLaadfout = false;
+  let beschikbaarHerstelbewijs: DossierBewijsOptie[] = [];
 
   try {
     fotos = await getMeldingsFotos(
@@ -132,6 +137,20 @@ export default async function MeldingDetailPage({
       `Foto's voor melding ${melding.id} laden mislukt.`,
       fout,
     );
+  }
+
+  if (melding.inspectie_id) {
+    try {
+      beschikbaarHerstelbewijs =
+        await getBeschikbaarHerstelbewijs(
+          melding.inspectie_id,
+        );
+    } catch (fout) {
+      console.error(
+        `Bestaand herstelbewijs voor melding ${melding.id} laden mislukt.`,
+        fout,
+      );
+    }
   }
 
   return (
@@ -192,7 +211,9 @@ export default async function MeldingDetailPage({
                 Status
               </dt>
               <dd className="mt-1 font-semibold">
-                {statusLabel(melding.status)}
+                {melding.afhandeling_type === "niet_relevant"
+                  ? "Niet relevant"
+                  : statusLabel(melding.status)}
               </dd>
             </div>
 
@@ -277,15 +298,56 @@ export default async function MeldingDetailPage({
             laadfout={fotoLaadfout}
           />
 
+          {melding.categorie === "schade" &&
+            (melding.inspectie_id ? (
+              <div className="mt-5 space-y-4">
+                <DossierBewijsKoppelen
+                  inspectieId={melding.inspectie_id}
+                  opties={beschikbaarHerstelbewijs}
+                  doel={{
+                    melding_id: melding.id,
+                    taak_id: null,
+                  }}
+                />
+                <InspectieFotoUpload
+                  inspectieId={melding.inspectie_id}
+                  meldingId={melding.id}
+                  fotoType="herstelbewijs"
+                />
+              </div>
+            ) : (
+              <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+                Koppel deze schademelding eerst aan de juiste
+                inspectie voordat herstelbewijs wordt toegevoegd.
+              </p>
+            ))}
+
           <section className="mt-8">
             <h2 className="text-xl font-bold">
-              Oplossing
+              {melding.afhandeling_type === "niet_relevant"
+                ? "Verklaring niet relevant"
+                : "Afhandelverklaring"}
             </h2>
 
             <p className="mt-4 whitespace-pre-wrap rounded-xl bg-emerald-50 p-5">
               {melding.oplossing ||
                 "Nog geen oplossing geregistreerd."}
             </p>
+            {melding.afhandelwijze && (
+              <p className="mt-2 text-sm text-slate-500">
+                {melding.afhandelwijze === "automatisch"
+                  ? "Automatisch"
+                  : "Handmatig"}{" "}
+                afgehandeld
+                {melding.afgehandeld_at
+                  ? ` op ${new Intl.DateTimeFormat("nl-NL", {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    }).format(new Date(melding.afgehandeld_at))}`
+                  : ""}
+                .
+              </p>
+            )}
           </section>
 
           <section className="mt-8">

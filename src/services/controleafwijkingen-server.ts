@@ -37,7 +37,7 @@ type AfwijkingRij = Omit<
     | { status: string; deadline: string | null }[]
     | null;
   herstelbewijs:
-    | { id: number }[]
+    | { id: number; foto_type: string }[]
     | null;
 };
 
@@ -103,7 +103,8 @@ export async function getControleAfwijkingenVoorWoning(
         deadline
       ),
       herstelbewijs:inspectie_fotos!inspectie_fotos_controle_afwijking_id_fkey(
-        id
+        id,
+        foto_type
       )
     `)
     .eq("woning_id", woningId)
@@ -144,7 +145,11 @@ export async function getControleAfwijkingenVoorWoning(
       ...rij,
       resultaat,
       herstelbewijs_aantal:
-        rij.herstelbewijs?.length ?? 0,
+        rij.herstelbewijs?.filter(
+          (foto) =>
+            foto.foto_type === "na_herstel" ||
+            foto.foto_type === "herstelbewijs",
+        ).length ?? 0,
       melding_status: melding?.status ?? null,
       taak_status: taak?.status ?? null,
       taak_deadline: taak?.deadline ?? null,

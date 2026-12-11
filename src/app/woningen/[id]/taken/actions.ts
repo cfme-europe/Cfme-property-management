@@ -24,7 +24,8 @@ export async function taakOpslaan(
 
 export async function taakStatusWijzigen(
   taakId: number,
-  status: TaakStatus
+  status: TaakStatus,
+  oplossing: string,
 ): Promise<Taak> {
-  return updateTaakStatus(taakId, status);
+  return updateTaakStatus(taakId, status, oplossing);
 }

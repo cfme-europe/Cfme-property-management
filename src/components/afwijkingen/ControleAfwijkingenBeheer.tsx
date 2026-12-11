@@ -107,7 +107,8 @@ export default function ControleAfwijkingenBeheer({
       afwijking.hercontrole_voor ?? "",
     );
     setHerstelbewijsVerplicht(
-      afwijking.herstelbewijs_verplicht,
+      afwijking.gebrek_type === "beschadiging" ||
+        afwijking.herstelbewijs_verplicht,
     );
     setHerstelbewijsOmschrijving(
       afwijking.herstelbewijs_omschrijving ?? "",
@@ -146,6 +147,13 @@ export default function ControleAfwijkingenBeheer({
   function wijzigHerstelbewijsVerplicht(
     verplicht: boolean,
   ): void {
+    if (
+      geselecteerd?.gebrek_type === "beschadiging" &&
+      !verplicht
+    ) {
+      return;
+    }
+
     setHerstelbewijsVerplicht(verplicht);
     setHerstelbewijsStatus(
       verplicht ? "vereist" : "niet_vereist",
@@ -352,6 +360,10 @@ export default function ControleAfwijkingenBeheer({
               <input
                 type="checkbox"
                 checked={herstelbewijsVerplicht}
+                disabled={
+                  geselecteerd.gebrek_type ===
+                  "beschadiging"
+                }
                 onChange={(event) =>
                   wijzigHerstelbewijsVerplicht(
                     event.target.checked,
@@ -433,6 +445,7 @@ export default function ControleAfwijkingenBeheer({
                     controleAfwijkingId={
                       geselecteerd.id
                     }
+                    fotoType="herstelbewijs"
                   />
                 ) : (
                   <p className="rounded-xl bg-amber-100 p-4 text-amber-900">
@@ -445,7 +458,11 @@ export default function ControleAfwijkingenBeheer({
             </div>
           )}
 
-          {status === "opgelost" && (
+          {[
+            "opgelost",
+            "geaccepteerd",
+            "niet_relevant",
+          ].includes(status) && (
             <textarea
               required
               rows={4}
@@ -454,7 +471,11 @@ export default function ControleAfwijkingenBeheer({
                 setOplossing(event.target.value)
               }
               className={`${invoerClass} mt-4`}
-              placeholder="Beschrijf het uitgevoerde herstel"
+              placeholder={
+                status === "opgelost"
+                  ? "Beschrijf het uitgevoerde herstel en het resultaat"
+                  : "Leg afzonderlijk uit waarom geen herstel is uitgevoerd"
+              }
             />
           )}
 

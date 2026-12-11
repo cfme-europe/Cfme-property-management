@@ -151,6 +151,9 @@ export async function uploadInspectieFoto(
         invoer.controle_resultaat_id ?? null,
       controle_afwijking_id:
         invoer.controle_afwijking_id ?? null,
+      melding_id: invoer.melding_id ?? null,
+      taak_id: invoer.taak_id ?? null,
+      foto_type: invoer.foto_type ?? "situatie",
       bestandspad,
       bestandsnaam: invoer.bestand.name,
       mime_type: invoer.bestand.type,
@@ -200,6 +203,48 @@ export async function updateInspectieFotoOmschrijving(
   }
 
   return data as InspectieFoto;
+}
+
+export async function koppelHerstelbewijsAanDossier(
+  fotoId: number,
+  inspectieId: number,
+  doel:
+    | { melding_id: number; taak_id: null }
+    | { melding_id: null; taak_id: number },
+): Promise<void> {
+  if (
+    !Number.isInteger(fotoId) ||
+    fotoId <= 0 ||
+    !Number.isInteger(inspectieId) ||
+    inspectieId <= 0
+  ) {
+    throw new Error("Ongeldig herstelbewijs of inspectie.");
+  }
+
+  const { data, error } = await supabase
+    .from("inspectie_fotos")
+    .update(doel)
+    .eq("id", fotoId)
+    .eq("inspectie_id", inspectieId)
+    .in("foto_type", ["na_herstel", "herstelbewijs"])
+    .is("controle_resultaat_id", null)
+    .is("controle_afwijking_id", null)
+    .is("melding_id", null)
+    .is("taak_id", null)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(
+      `Herstelbewijs koppelen mislukt: ${error.message}`,
+    );
+  }
+
+  if (!data) {
+    throw new Error(
+      "Dit herstelbewijs is niet meer beschikbaar voor koppeling.",
+    );
+  }
 }
 
 export async function deleteInspectieFoto(
