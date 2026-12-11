@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   beeindigWoningRayonToewijzing,
+  wijzigActieveWoningplanning,
   wijsWoningToeAanRayon,
 } from "@/services/planning-client";
 import type {
@@ -58,6 +59,12 @@ export default function WoningPlanningBeheer({
     );
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState("");
+  const [wijzigModus, setWijzigModus] =
+    useState(false);
+  const [wijzigControleurId, setWijzigControleurId] =
+    useState("");
+  const [wijzigFrequentie, setWijzigFrequentie] =
+    useState("");
 
   const invoerClass =
     "w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-blue-600 disabled:bg-slate-100";
@@ -128,6 +135,63 @@ export default function WoningPlanningBeheer({
     }
   }
 
+  function startWijzigen() {
+    if (!toewijzing) return;
+
+    setWijzigControleurId(
+      toewijzing.standaard_controleur_id ?? ""
+    );
+    setWijzigFrequentie(
+      toewijzing.controlefrequentie_dagen === null
+        ? ""
+        : String(
+            toewijzing.controlefrequentie_dagen
+          )
+    );
+    setFout("");
+    setWijzigModus(true);
+  }
+
+  function annuleerWijzigen() {
+    setWijzigModus(false);
+    setFout("");
+  }
+
+  async function wijzigPlanning(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+    if (!toewijzing) return;
+
+    setBezig(true);
+    setFout("");
+
+    try {
+      await wijzigActieveWoningplanning({
+        toewijzing_id: toewijzing.id,
+        woning_id: woningId,
+        standaard_controleur_id:
+          wijzigControleurId || null,
+        controlefrequentie_dagen:
+          wijzigFrequentie.trim() === ""
+            ? null
+            : Number(wijzigFrequentie),
+        verwachte_updated_at: toewijzing.updated_at,
+      });
+
+      setWijzigModus(false);
+      router.refresh();
+    } catch (error) {
+      setFout(
+        error instanceof Error
+          ? error.message
+          : "Planning wijzigen mislukt."
+      );
+    } finally {
+      setBezig(false);
+    }
+  }
+
   if (planning && toewijzing) {
     return (
       <div className="space-y-6">
@@ -177,23 +241,124 @@ export default function WoningPlanningBeheer({
             </div>
           </div>
 
-          <div className="mt-6 max-w-sm">
-            <label>
-              <span className="mb-1 block text-sm font-medium">
-                Einddatum *
-              </span>
+          {wijzigModus ? (
+            <form
+              onSubmit={wijzigPlanning}
+              className="mt-6 space-y-5 rounded-xl border border-blue-200 bg-blue-50 p-5"
+            >
+              <div>
+                <h3 className="font-bold">
+                  Planning wijzigen
+                </h3>
+                <p className="mt-1 text-sm text-slate-600">
+                  Laat een afwijkende waarde leeg om
+                  de standaard van het rayon te
+                  gebruiken.
+                </p>
+              </div>
 
-              <input
-                required
-                type="date"
-                min={toewijzing.geldig_vanaf}
-                value={einddatum}
-                onChange={(event) =>
-                  setEinddatum(event.target.value)
-                }
-                className={invoerClass}
-              />
-            </label>
+              <div className="grid gap-4 md:grid-cols-2">
+                <label>
+                  <span className="mb-1 block text-sm font-medium">
+                    Afwijkende controleur
+                  </span>
+
+                  <select
+                    value={wijzigControleurId}
+                    onChange={(event) =>
+                      setWijzigControleurId(
+                        event.target.value
+                      )
+                    }
+                    className={invoerClass}
+                  >
+                    <option value="">
+                      Standaard van rayon gebruiken
+                    </option>
+
+                    {profielen.map((profiel) => (
+                      <option
+                        key={profiel.id}
+                        value={profiel.id}
+                      >
+                        {profielNaam(profiel)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label>
+                  <span className="mb-1 block text-sm font-medium">
+                    Afwijkende frequentie
+                  </span>
+
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={wijzigFrequentie}
+                    onChange={(event) =>
+                      setWijzigFrequentie(
+                        event.target.value
+                      )
+                    }
+                    className={invoerClass}
+                    placeholder="Standaard van rayon gebruiken"
+                  />
+                </label>
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                <button
+                  disabled={bezig}
+                  className="rounded-xl bg-blue-700 px-5 py-3 font-medium text-white disabled:opacity-50"
+                >
+                  {bezig
+                    ? "Opslaan..."
+                    : "Wijziging opslaan"}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={bezig}
+                  onClick={annuleerWijzigen}
+                  className="rounded-xl border border-slate-400 px-5 py-3 font-medium text-slate-700 disabled:opacity-50"
+                >
+                  Annuleren
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="mt-6">
+              <button
+                type="button"
+                disabled={bezig}
+                onClick={startWijzigen}
+                className="rounded-xl bg-blue-700 px-5 py-3 font-medium text-white disabled:opacity-50"
+              >
+                Planning wijzigen
+              </button>
+            </div>
+          )}
+
+          {!wijzigModus && (
+            <div className="mt-8 max-w-sm border-t border-slate-200 pt-6">
+              <label>
+                <span className="mb-1 block text-sm font-medium">
+                  Einddatum *
+                </span>
+
+                <input
+                  required
+                  type="date"
+                  min={toewijzing.geldig_vanaf}
+                  value={einddatum}
+                  onChange={(event) =>
+                    setEinddatum(event.target.value)
+                  }
+                  className={invoerClass}
+                />
+              </label>
 
             <button
               type="button"
@@ -205,7 +370,8 @@ export default function WoningPlanningBeheer({
                 ? "Beëindigen..."
                 : "Rayontoewijzing beëindigen"}
             </button>
-          </div>
+            </div>
+          )}
         </section>
       </div>
     );

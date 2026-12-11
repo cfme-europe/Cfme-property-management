@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import type {
   Rayon,
   RayonInvoer,
+  WoningPlanningWijzigingInvoer,
   WoningRayonToewijzing,
   WoningRayonToewijzingInvoer,
 } from "@/types/planning";
@@ -94,6 +95,45 @@ function valideerToewijzing(
     geldig_vanaf: invoer.geldig_vanaf,
     reden: schoon(invoer.reden),
     opmerkingen: schoon(invoer.opmerkingen),
+  };
+}
+
+function valideerPlanningWijziging(
+  invoer: WoningPlanningWijzigingInvoer
+): WoningPlanningWijzigingInvoer {
+  valideerId(invoer.toewijzing_id, "rayontoewijzing");
+  valideerId(invoer.woning_id, "woning");
+
+  if (!invoer.verwachte_updated_at.trim()) {
+    throw new Error(
+      "De oorspronkelijke planningversie ontbreekt."
+    );
+  }
+
+  if (
+    invoer.controlefrequentie_dagen !== null &&
+    (
+      !Number.isInteger(
+        invoer.controlefrequentie_dagen
+      ) ||
+      invoer.controlefrequentie_dagen <= 0
+    )
+  ) {
+    throw new Error(
+      "De controlefrequentie moet groter zijn dan nul."
+    );
+  }
+
+  return {
+    toewijzing_id: invoer.toewijzing_id,
+    woning_id: invoer.woning_id,
+    standaard_controleur_id: schoon(
+      invoer.standaard_controleur_id
+    ),
+    controlefrequentie_dagen:
+      invoer.controlefrequentie_dagen,
+    verwachte_updated_at:
+      invoer.verwachte_updated_at.trim(),
   };
 }
 
@@ -241,6 +281,46 @@ export async function beeindigWoningRayonToewijzing(
   if (!data) {
     throw new Error(
       "Actieve rayontoewijzing niet gevonden."
+    );
+  }
+
+  return data as WoningRayonToewijzing;
+}
+
+export async function wijzigActieveWoningplanning(
+  invoer: WoningPlanningWijzigingInvoer
+): Promise<WoningRayonToewijzing> {
+  const supabase = createClient();
+  const geldig = valideerPlanningWijziging(invoer);
+
+  const { data, error } = await supabase
+    .from("woning_rayon_toewijzingen")
+    .update({
+      standaard_controleur_id:
+        geldig.standaard_controleur_id,
+      controlefrequentie_dagen:
+        geldig.controlefrequentie_dagen,
+    })
+    .eq("id", geldig.toewijzing_id)
+    .eq("woning_id", geldig.woning_id)
+    .eq("actief", true)
+    .is("geldig_tot", null)
+    .eq(
+      "updated_at",
+      geldig.verwachte_updated_at
+    )
+    .select("*")
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(
+      `Woningplanning wijzigen mislukt: ${error.message}`
+    );
+  }
+
+  if (!data) {
+    throw new Error(
+      "Deze planning is niet meer actief of is ondertussen gewijzigd. Vernieuw de pagina."
     );
   }
 
