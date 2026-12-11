@@ -423,13 +423,15 @@ export default function MeldingForm({
               </span>
 
               <textarea
+                required
+                minLength={10}
                 rows={3}
                 value={oplossing}
                 onChange={(event) =>
                   setOplossing(event.target.value)
                 }
                 className={invoerClass}
-                placeholder="Beschrijf hoe de melding is opgelost."
+                placeholder="Beschrijf concreet wat is gedaan en met welk resultaat."
               />
             </label>
           </div>

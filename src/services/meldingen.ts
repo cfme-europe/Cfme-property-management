@@ -6,6 +6,7 @@ import type {
   Melding,
   MeldingInvoer,
 } from "@/types/melding";
+import { valideerAfhandeling } from "@/lib/afhandeling";
 
 function schoon(
   waarde: string | null | undefined
@@ -48,7 +49,11 @@ function valideer(invoer: MeldingInvoer): MeldingInvoer {
   }
 
   const oplosdatum = schoon(invoer.oplosdatum);
-  const oplossing = schoon(invoer.oplossing);
+  const oplossing = valideerAfhandeling(
+    invoer.status === "opgelost",
+    invoer.oplossing,
+    omschrijving,
+  );
 
   if (invoer.status === "opgelost" && !oplosdatum) {
     throw new Error(

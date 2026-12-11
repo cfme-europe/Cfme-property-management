@@ -25,6 +25,8 @@ export type OpvolgItem = {
   melding_id: number | null;
   taak_ids: number[];
   bewijs_aantal: number;
+  bewijs_vereist: boolean;
+  bewijs_soort: "herstel" | "compliance" | null;
 };
 
 export type OpvolgItemInvoer = {

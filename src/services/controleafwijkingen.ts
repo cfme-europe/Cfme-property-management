@@ -3,6 +3,7 @@ import type {
   ControleAfwijkingBeheer,
   ControleAfwijkingBeheerInvoer,
 } from "@/types/controleafwijking";
+import { valideerAfhandeling } from "@/lib/afhandeling";
 
 const supabase = createClient();
 
@@ -51,13 +52,12 @@ export async function updateControleAfwijkingBeheer(
     "Werkelijke kosten",
   );
 
-  const oplossing = schoon(invoer.oplossing);
-
-  if (invoer.status === "opgelost" && !oplossing) {
-    throw new Error(
-      "Beschrijving van het herstel is verplicht.",
-    );
-  }
+  const oplossing = valideerAfhandeling(
+    ["opgelost", "geaccepteerd", "niet_relevant"].includes(
+      invoer.status,
+    ),
+    invoer.oplossing,
+  );
 
   if (
     invoer.herstelbewijs_verplicht &&

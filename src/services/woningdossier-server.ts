@@ -23,7 +23,13 @@ export async function getHuurdersVoorVerhuurperiode(
 
   const { data, error } = await supabase
     .from("huurders")
-    .select("*")
+    .select(`
+      *,
+      herstelbewijs:inspectie_fotos!inspectie_fotos_melding_id_fkey(
+        id,
+        foto_type
+      )
+    `)
     .eq("verhuurperiode_id", verhuurperiodeId)
     .order("achternaam", { ascending: true })
     .order("voornaam", { ascending: true });
@@ -119,7 +125,15 @@ export async function getMeldingenVoorWoning(
     );
   }
 
-  return (data ?? []) as Melding[];
+  return (data ?? []).map((melding) => ({
+    ...melding,
+    herstelbewijs_aantal:
+      (melding.herstelbewijs ?? []).filter(
+        (foto: { foto_type: string }) =>
+          foto.foto_type === "na_herstel" ||
+          foto.foto_type === "herstelbewijs",
+      ).length,
+  })) as Melding[];
 }
 
 export async function getMeterstandenVoorWoning(
