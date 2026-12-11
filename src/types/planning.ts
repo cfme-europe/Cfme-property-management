@@ -70,3 +70,11 @@ export type WoningRayonToewijzingInvoer = {
   reden: string | null;
   opmerkingen: string | null;
 };
+
+export type WoningPlanningWijzigingInvoer = {
+  toewijzing_id: number;
+  woning_id: number;
+  standaard_controleur_id: string | null;
+  controlefrequentie_dagen: number | null;
+  verwachte_updated_at: string;
+};
